@@ -1,0 +1,148 @@
+/* style.css */
+
+/* --- RESET & TIPOGRAFIA GERAL --- */
+body {
+    font-family: Arial, sans-serif;
+    max-width: 650px;
+    margin: 40px auto;
+    padding: 0 20px;
+    background-color: #f7f7f7;
+    color: #333;
+    line-height: 1.6;
+}
+
+h1 {
+    font-size: 2em;
+    color: #333;
+    border-bottom: 3px solid #666;
+    padding-bottom: 10px;
+}
+
+/* --- MENSAGENS DE STATUS --- */
+.sucesso { color: #1e7e34; font-weight: bold; } /* Verde para vitória */
+.erro { color: #dc3545; font-weight: bold; }   /* Vermelho para erro */
+.info { color: #007bff; font-weight: bold; }   /* Azul para informação */
+
+/* --- ESTILO DO TABULEIRO (O QUADRADO DE LETRAS) --- */
+
+/* Contêiner principal para o quadrado */
+.board-container {
+    margin: 30px 0;
+    width: 100%;
+    /* Altura e largura fixas para manter o formato quadrado */
+    aspect-ratio: 1 / 1; 
+    position: relative;
+}
+
+/* Os 4 lados (Top, Right, Bottom, Left) */
+.board-side {
+    position: absolute;
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 0;
+    width: 100%; /* Default para Top e Bottom */
+    height: 30px; /* Altura padrão */
+}
+
+/* Ajustes para os lados verticais */
+.board-side.right, .board-side.left {
+    height: calc(100% - 60px); /* 100% menos Top e Bottom */
+    width: 30px; /* Largura padrão */
+    top: 30px; /* Começa após o Top */
+    flex-direction: column; /* Letras ficam empilhadas */
+    padding: 0;
+}
+
+.board-side.top { top: 0; left: 0; }
+.board-side.right { top: 30px; right: 0; }
+.board-side.bottom { bottom: 0; left: 0; }
+.board-side.left { top: 30px; left: 0; }
+
+/* Estilo individual das LETRAS */
+.letter {
+    font-size: 1.5em;
+    font-weight: bold;
+    color: white;
+    background-color: #333;
+    border-radius: 4px;
+    padding: 5px 8px;
+    margin: 3px;
+    box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
+    cursor: default;
+    user-select: none;
+}
+
+.letter.clicked {
+    background-color: #ffc107; /* Amarelo (ou outra cor de destaque) */
+    transform: scale(1.1);
+    transition: all 0.1s ease;
+}
+
+/* --- INTERFACE DE JOGO --- */
+
+#interface-jogo {
+    margin-top: 30px;
+    padding: 20px;
+    border: 1px solid #ddd;
+    background-color: white;
+    border-radius: 8px;
+}
+
+#interface-jogo input[type="text"] {
+    padding: 10px;
+    font-size: 1em;
+    border: 2px solid #ccc;
+    border-radius: 4px;
+    width: 60%;
+    box-sizing: border-box;
+    margin-right: 10px;
+}
+
+#interface-jogo button {
+    padding: 10px 15px;
+    font-size: 1em;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    background-color: #007bff;
+    color: white;
+    font-weight: bold;
+    transition: background-color 0.3s;
+}
+
+#interface-jogo button:hover {
+    background-color: #0056b3;
+}
+
+/* Estilo para o botão de reset */
+#reset-button {
+    background-color: #dc3545;
+}
+
+#reset-button:hover {
+    background-color: #c82333;
+}
+
+/* --- PALAVRAS JOGADAS E COBERTURA --- */
+.game-stats {
+    margin-top: 20px;
+    border-top: 1px solid #ddd;
+    padding-top: 15px;
+}
+
+.word-list {
+    font-size: 1.1em;
+    font-weight: bold;
+    color: #555;
+    word-break: break-word;
+}
+
+.coverage-list {
+    font-size: 1em;
+    color: #777;
+}
+
+/* Estilo para as letras que JÁ foram cobertas (opcional) */
+.letter.covered {
+    background-color: #1e7e34;
+}

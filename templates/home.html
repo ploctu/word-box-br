@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Palavra Quadrada{% if modo == 'desafio' %} - Desafio #{{ id_desafio }}{% endif %}</title>
+
+<meta name="description" content="Jogue Palavra Quadrada, um desafio diário de palavras em português. Use as 12 letras do tabuleiro no menor número de palavras possível.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://www.palavraquadrada.com.br{% if modo == 'desafio' %}/desafio/{{ id_desafio }}{% endif %}">
+<meta property="og:title" content="Palavra Quadrada - Jogo diário de palavras em português">
+<meta property="og:description" content="Use as 12 letras do tabuleiro no menor número de palavras possível.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.palavraquadrada.com.br{% if modo == 'desafio' %}/desafio/{{ id_desafio }}{% endif %}">
+<meta property="og:image" content="https://www.palavraquadrada.com.br/static/og-image.png">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Palavra Quadrada - Jogo diário de palavras em português">
+<meta name="twitter:description" content="Desafio diário de palavras em português.">
+<meta name="twitter:image" content="https://www.palavraquadrada.com.br/static/og-image.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Palavra Quadrada",
+  "url": "https://www.palavraquadrada.com.br/",
+  "inLanguage": "pt-BR",
+  "description": "Jogo diário de palavras em português."
+}
+</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+/* Paleta de Cores e Tipografia Aprimorada para GUI de Jogo */
+:root {
+    --primary-color: #007bff; /* Azul vibrante (Ação principal) */
+    --secondary-color: #6c757d; /* Cinza suave (Ações secundárias) */
+    --success-color: #28a745; /* Verde (Sucesso/Cobertura) */
+    --danger-color: #dc3545; /* Vermelho (Erro/Perigo) */
+
+    /* Fundo principal bege/pastel (Linen) */
+    --background-color: #FAF0E6;
+
+    --card-background: #ffffff; /* Fundo branco puro para cards (Framing) */
+    --text-color: #343a40; /* Texto principal */
+
+    /* Fundo do Board mais suave (quase branco) */
+    --highlight-bg: #FEFEFA;
+
+    /* Cor de contorno suave para o tabuleiro (Cinza-Azulado suave) */
+    --board-outline-color: #AAB8C2;
+
+    --border-radius-lg: 1rem;
+    --border-radius-sm: 0.5rem;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    background-color: var(--background-color);
+    margin: 0;
+    padding: 20px 10px;
+    font-family: 'Inter', sans-serif;
+    color: var(--text-color);
+}
+
+/* 1. CARD PRINCIPAL (FRAMING E PROFUNDIDADE) */
+.game-card {
+    max-width: 650px;
+    width: 100%;
+    padding: 30px;
+    background-color: var(--card-background);
+    border-radius: var(--border-radius-lg);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+    margin-bottom: 20px;
+}
+
+h1 {
+    color: var(--primary-color);
+    text-align: center;
+    font-size: 2em;
+    font-weight: 800;
+    margin-bottom: 15px;
+}
+
+/* Mensagens de Estado (Feedback Imediato) */
+.message-box {
+    text-align: center;
+    padding: 10px;
+    margin-bottom: 18px;
+    border-radius: var(--border-radius-sm);
+    font-weight: 600;
+    border: 1px solid;
+    transition: all 0.3s;
+}
+.sucesso { background-color: #d4edda; color: var(--success-color); border-color: #c3e6cb; }
+.erro { background-color: #f8d7da; color: var(--danger-color); border-color: #f5c6cb; }
+.info, .mensagem { background-color: #e2f0ff; color: var(--primary-color); border-color: #b3d9ff; }
+
+.game-message-text {
+    font-size: 0.9em;
+    font-weight: 700;
+    margin: 0;
+}
+
+/* 2. TABULEIRO (GRADE ESPAÇOSA E QUADRADA) */
+.board-container {
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    grid-template-rows: 1fr 2fr 1fr;
+    gap: 25px;
+    border: 3px solid var(--board-outline-color);
+    padding: 25px;
+    margin: 30px auto 40px;
+    background-color: var(--card-background);
+    border-radius: 8px;
+    max-width: 500px;
+    width: 90%;
+    aspect-ratio: 1 / 1;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.board-side {
+    padding: 0;
+    border-radius: var(--border-radius-sm);
+    background-color: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    box-shadow: inset 0 0 5px rgba(0,0,0,0.05);
+}
+
+/* Layout específico da grade */
+.board-side.top {
+    grid-column: 1 / span 3;
+    flex-direction: row;
+}
+.board-side.left {
+    grid-row: 2;
+    grid-column: 1;
+    flex-direction: column;
+}
+.board-center {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3.5em;
+    color: #ced4da;
+    font-weight: 900;
+    letter-spacing: 2px;
+}
+.board-side.right {
+    grid-row: 2;
+    grid-column: 3;
+    flex-direction: column;
+}
+.board-side.bottom {
+    grid-column: 1 / span 3;
+    grid-row: 3;
+    flex-direction: row;
+}
+
+/* Estilo da Letra */
+.letter {
+    cursor: pointer;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    padding: 0;
+    margin: 8px;
+    border: 2px solid #ccc;
+    border-radius: var(--border-radius-sm);
+    background-color: #ffffff;
+    font-size: 1.3em;
+    font-weight: 800;
+    color: var(--text-color);
+    transition: all 0.2s ease;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    user-select: none;
+    line-height: 1;
+}
+
+/* Interações e Estados */
+.letter:hover:not(.disabled-side) {
+    background-color: #f0f0f0;
+    border-color: var(--primary-color);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+}
+.letter:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Letras Cobertas */
+.letter.covered {
+    border-color: var(--success-color);
+    background-color: #eafbea;
+    color: var(--success-color);
+    cursor: default;
+    box-shadow: 0 0 10px rgba(40, 167, 69, 0.3);
+}
+
+/* Letras do Mesmo Lado */
+.letter.disabled-side {
+    opacity: 1;
+    background-color: #f1f3f5 !important;
+    color: #b0b7bf !important;
+    border-color: #d8dde3 !important;
+    filter: grayscale(100%);
+    cursor: not-allowed;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,0.02);
+}
+.letter.disabled-side:hover {
+    transform: none;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+}
+
+/* Destaque para jogada inválida */
+.letter.invalid-move {
+    border-color: var(--danger-color) !important;
+    background-color: #ffe0e2 !important;
+    color: var(--danger-color) !important;
+    box-shadow: 0 0 14px rgba(220, 53, 69, 0.55) !important;
+    transform: scale(1.06);
+}
+
+.input-shake {
+    animation: shakeInput 0.28s ease-in-out;
+}
+
+@keyframes shakeInput {
+    0% { transform: translateX(0); }
+    20% { transform: translateX(-4px); }
+    40% { transform: translateX(4px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
+    100% { transform: translateX(0); }
+}
+
+/* Hint para a próxima letra */
+.next-letter-hint {
+    border: 4px solid var(--danger-color) !important;
+    box-shadow: 0 0 15px rgba(220, 53, 69, 0.7) !important;
+    background-color: #ffe0e2 !important;
+    transform: scale(1.05) !important;
+}
+
+/* 3. SEÇÕES AUXILIARES */
+.stat-group {
+    padding: 20px;
+    border: 1px solid #dee2e6;
+    border-radius: var(--border-radius-lg);
+    margin-top: 20px;
+    background-color: var(--card-background);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+}
+
+/* Indicador de letra inicial */
+.start-letter-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 35px;
+    min-width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background-color: var(--danger-color);
+    color: white;
+    font-size: 1.1em;
+    font-weight: 900;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    flex-shrink: 0;
+    transition: all 0.3s;
+    box-sizing: border-box;
+}
+
+/* LIVRE */
+.start-letter-indicator.initial-free {
+    background-color: var(--secondary-color);
+    font-size: 0.9em;
+    width: 65px;
+    min-width: 65px;
+    height: 35px;
+    border-radius: 10px;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    padding: 0 10px;
+}
+
+/* Fluxo de Palavras */
+.word-flow-item {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 15px;
+    margin-bottom: 10px;
+    padding: 7px 10px;
+    background-color: #f7f7f7;
+    border-radius: 6px;
+    font-weight: 500;
+    color: var(--text-color);
+    border: 1px solid #e9ecef;
+}
+.word-flow-arrow {
+    font-size: 1.1em;
+    font-weight: 700;
+    color: var(--secondary-color);
+    margin-left: 8px;
+}
+
+/* 4. BOTÕES E INPUTS */
+.input-group {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 15px;
+    margin-bottom: 20px;
+}
+
+#palavra-input {
+    padding: 15px;
+    font-size: 1.1em;
+    border: 2px solid #ccc;
+    border-radius: 10px;
+    flex-grow: 1;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    text-transform: uppercase;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.08);
+}
+#palavra-input:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+    outline: none;
+}
+#palavra-input.input-error {
+    border-color: var(--danger-color);
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.25);
+}
+
+.game-button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    white-space: nowrap;
+}
+.game-button:hover {
+    box-shadow: 0 5px 10px rgba(0,0,0,0.15);
+}
+.game-button:active {
+    transform: translateY(1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+.game-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.game-button.primary { background-color: var(--primary-color); color: white; }
+.game-button.primary:hover { background-color: #0056b3; }
+
+.game-button.secondary { background-color: var(--secondary-color); color: white; }
+.game-button.secondary:hover { background-color: #5a6268; }
+
+.game-button.danger { background-color: var(--danger-color); color: white; }
+.game-button.danger:hover { background-color: #bd2130; }
+
+/* Responsividade */
+@media (max-width: 550px) {
+    .game-card { padding: 20px 15px; }
+    h1 { font-size: 1.8em; }
+    .board-container { max-width: 100%; padding: 10px; gap: 15px; }
+
+    #show-rules-btn, #show-stats-btn {
+        width: auto !important;
+    }
+
+    .input-group {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    #palavra-input { width: 100%; }
+    .game-button { width: 100%; }
+
+    .letter {
+        width: 35px;
+        height: 35px;
+        margin: 5px;
+        font-size: 0.9em;
+    }
+
+    .start-letter-indicator { width: 30px; min-width: 30px; height: 30px; font-size: 1em; }
+    .start-letter-indicator.initial-free { width: 50px; min-width: 50px; height: 30px; font-size: 0.7em; }
+}
+</style>
+</head>
+
+<body>
+
+<div id="rules-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-75 overflow-y-auto h-full w-full z-50">
+    <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/5 lg:w-2/5 shadow-lg rounded-md bg-white">
+        <div class="mt-3 text-center">
+            <h3 class="text-2xl font-bold text-gray-900 mb-4">Como Jogar Palavra Quadrada</h3>
+            <div class="mt-2 px-7 py-3 text-left text-sm text-gray-700 max-h-96 overflow-y-auto">
+                <p class="mb-3 font-semibold text-base text-gray-800">
+                    O objetivo é cobrir as 12 letras do tabuleiro usando o menor número de palavras possível.
+                </p>
+                <p class="mb-4">
+                    Você vence o desafio diário ao usar cada uma das 12 letras pelo menos uma vez.
+                </p>
+
+                <h4 class="font-bold text-gray-800 mt-6 mb-2 text-lg border-b border-gray-200 pb-1">Regras de Formação de Palavras:</h4>
+                <ul class="list-disc list-inside space-y-3">
+                    <li><span class="font-bold">Dicionário e Tamanho:</span> A palavra deve ser válida no dicionário de Português e ter no mínimo <b>3 letras</b>.</li>
+                    <li><span class="font-bold">Regra de Lados:</span> Letras consecutivas na mesma palavra <b>Não podem</b> vir do mesmo lado do tabuleiro. Você deve <b>alternar</b> entre os quatro lados.</li>
+                    <li><span class="font-bold">Regra de Encadeamento:</span> A palavra atual deve começar com a <b>última letra</b> da palavra anterior.</li>
+                    <li><span class="font-bold">Início do Jogo:</span> Para a primeira palavra, não há restrição de início (o indicador será "livre").</li>
+                </ul>
+
+                <h4 class="font-bold text-gray-800 mt-6 mb-2 text-lg border-b border-gray-200 pb-1">Exemplo de Encadeamento:</h4>
+                <p class="italic mb-2">Se a primeira palavra foi <b>CASA</b> (termina em <b>A</b>):</p>
+                <ul class="list-disc list-inside space-y-2">
+                    <li><span class="font-bold">Próxima Palavra Válida:</span> Deve começar com <b>A</b> (Ex: <b>A</b>MIGO, <b>A</b>BRIGO).</li>
+                    <li><span class="font-bold">Próxima Palavra Inválida:</span> Não pode começar com outra letra (Ex: <b>B</b>OLA).</li>
+                </ul>
+            </div>
+
+            <div class="items-center px-4 py-3">
+                <button id="close-rules-btn" class="game-button primary w-full">
+                    Entendi! Voltar ao Jogo
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div style="display: none;">
+    <span id="tabuleiro-map-data">{{ tabuleiro_json_b64 }}</span>
+    <span id="ultima-letra-permitida">{{ ultima_letra_str }}</span>
+</div>
+
+<div id="stats-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white p-6 rounded-xl shadow-2xl w-full max-w-sm">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-bold text-gray-800">Estatísticas do Dia #{{ id_desafio }}</h2>
+            <button id="close-stats-btn" class="text-gray-400 hover:text-gray-700 text-2xl leading-none">
+                &times;
+            </button>
+        </div>
+
+        <p class="text-sm text-gray-500 mb-4">Soluções por número de palavras usadas:</p>
+
+        <div class="w-full h-48 mb-6">
+            <canvas id="solutionChart"></canvas>
+        </div>
+
+        <p class="text-xs text-center text-gray-600">Total de Soluções Registradas: <span id="total-solucoes" class="font-bold">0</span></p>
+    </div>
+</div>
+
+<div class="game-card max-w-lg w-full bg-white p-6 rounded-xl shadow-2xl relative">
+
+
+    {% if modo != 'desafio' %}
+    <div style="
+        display:grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items:center;
+        margin-bottom:10px;
+        column-gap:12px;
+    ">
+
+        <div style="justify-self:start;">
+            <button id="show-rules-btn" class="game-button secondary text-sm py-1.5 px-3">
+                Regras
+            </button>
+        </div>
+
+        <div style="justify-self:center;">
+            <a href="/arquivo" class="game-button secondary text-sm py-1.5 px-3" style="text-decoration:none; display:inline-block;">
+                Ver jogos anteriores
+            </a>
+        </div>
+
+        <div style="justify-self:end;">
+            <button id="show-stats-btn" class="game-button secondary text-sm py-1.5 px-3">
+                Estatísticas
+            </button>
+        </div>
+
+    </div>
+    {% endif %}
+
+    <div id="victory-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white p-6 rounded-xl shadow-2xl w-full max-w-sm text-center">
+            <h2 class="text-2xl font-bold text-gray-800 mb-3">🎉 Parabéns!</h2>
+            <p class="text-gray-700 mb-2">Você completou o desafio.</p>
+            <p class="text-sm text-gray-500 mb-5">Compartilhe seu resultado.</p>
+
+            <div class="flex flex-col gap-3">
+                <button id="victory-share-btn" class="game-button primary" style="background-color: var(--success-color);">
+                    📤 Compartilhar resultado
+                </button>
+
+                <button id="close-victory-btn" class="game-button secondary">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <header class="text-center mb-4 pt-10">
+        <h1 class="text-xl font-bold text-gray-800">Palavra Quadrada</h1>
+
+        {% if modo == 'desafio' %}
+        <div style="margin-top:6px;">
+            <a href="/" style="
+                font-size:0.9rem;
+                color:#666;
+                text-decoration:none;
+                border-bottom:1px solid #ddd;
+                padding-bottom:2px;
+            ">
+                ← Jogar desafio de hoje
+            </a>
+        </div>
+        {% endif %}
+
+        {% if modo == 'desafio' %}
+        <p class="text-sm text-gray-500 mt-1">
+            Desafio #{{ id_desafio }}
+        </p>
+        {% else %}
+        <p class="text-sm text-gray-500 mt-1">
+            Desafio do Dia #{{ id_desafio }}
+        </p>
+        {% endif %}
+
+
+        {% if modo != 'desafio' %}
+        <div id="game-message" class="message-box {{ h3_class }}">
+            <h3 id="game-message-text" class="game-message-text">
+                {{ estado_jogo.mensagem | safe }}
+            </h3>
+        </div>
+        {% endif %}
+
+
+        {% if modo != 'desafio' %}
+        <p class="text-base font-semibold text-gray-800 mt-2">
+            Use todas as 12 letras no menor número de palavras possível!
+        </p>
+        {% endif %}
+
+    </header>
+
+    <div class="board-container">
+        <div class="board-side top" data-side="Top">
+            {% for l in tabuleiro.Top %}
+                <span class="letter {% if l in letras_cobertas_set %}covered{% endif %}" data-letter="{{ l }}" data-side="Top" role="button" tabindex="0">{{ l }}</span>
+            {% endfor %}
+        </div>
+
+        <div class="board-side left" data-side="Left">
+            {% for l in tabuleiro.Left %}
+                <span class="letter {% if l in letras_cobertas_set %}covered{% endif %}" data-letter="{{ l }}" data-side="Left" role="button" tabindex="0">{{ l }}</span>
+            {% endfor %}
+        </div>
+
+        <div class="board-center"></div>
+
+        <div class="board-side right" data-side="Right">
+            {% for l in tabuleiro.Right %}
+                <span class="letter {% if l in letras_cobertas_set %}covered{% endif %}" data-letter="{{ l }}" data-side="Right" role="button" tabindex="0">{{ l }}</span>
+            {% endfor %}
+        </div>
+
+        <div class="board-side bottom" data-side="Bottom">
+            {% for l in tabuleiro.Bottom %}
+                <span class="letter {% if l in letras_cobertas_set %}covered{% endif %}" data-letter="{{ l }}" data-side="Bottom" role="button" tabindex="0">{{ l }}</span>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if modo != 'desafio' %}
+    <div id="interface-jogo" class="stat-group px-4">
+        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+            <h3 style="font-size: 1.1em; color: var(--text-color); font-weight: 700;">
+                A palavra deve começar com:
+            </h3>
+            <div class="start-letter-indicator {% if ultima_letra_str == 'QUALQUER LETRA' %}initial-free{% endif %}" id="next-start-letter">
+                {{ ultima_letra_str if ultima_letra_str != 'QUALQUER LETRA' else 'LIVRE' }}
+            </div>
+        </div>
+
+        {% if not todas_letras_cobertas %}
+        <form method="POST" action="{{ url_for('submeter_palavra') }}" id="form-palavra" class="input-group">
+            <input type="text" id="palavra-input" name="palavra" placeholder="Digite ou clique nas letras" required class="flex-grow text-sm placeholder:normal-case" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off">
+            <button type="submit" id="enviar-btn" class="game-button primary w-20 py-1.5 px-4" disabled>Enviar</button>
+            <button type="button" id="limpar-btn" class="game-button secondary w-24 py-1.5 px-4">Limpar</button>
+        </form>
+        {% endif %}
+    </div>
+
+    <div class="stat-group">
+        <h3 style="font-size: 1.1em; color: var(--text-color); margin-bottom: 10px; font-weight: 700;">
+            Progresso: Letras Cobertas <span style="color: var(--success-color);">({{ letras_cobertas_set|length }}/12)</span>
+        </h3>
+
+        <div class="coverage-list flex flex-wrap gap-2 mb-4" style="border-bottom: 1px solid #eee; padding-bottom: 15px;">
+            {% if letras_cobertas_set %}
+                {% for l in letras_cobertas_set|sort %}
+                    <span class="letter covered" style="margin: 0; padding: 6px 8px; font-size: 0.9em; box-shadow: none; min-width: auto; width: auto; aspect-ratio: auto; height: auto;" aria-label="Letra coberta {{ l }}">{{ l }}</span>
+                {% endfor %}
+            {% else %}
+                <p style="color: #6c757d; font-size: 0.9em;">Nenhuma letra coberta ainda.</p>
+            {% endif %}
+        </div>
+
+        <h3 style="font-size: 1.1em; color: var(--text-color); margin-top: 15px; margin-bottom: 10px; font-weight: 700;">
+            Histórico de Palavras ({{ estado_jogo.palavras_jogadas|length }})
+        </h3>
+        <div class="word-list" style="word-break: break-word; display: flex; flex-wrap: wrap;">
+            {% if estado_jogo.palavras_jogadas %}
+                {% for palavra in estado_jogo.palavras_jogadas %}
+                    <span class="word-flow-item" aria-label="Palavra jogada: {{ palavra }}">
+                        {{ palavra }}
+                        <span class="word-flow-arrow">→</span>
+                    </span>
+                {% endfor %}
+                <span class="word-flow-item" style="background-color: #f0f0f0; border-color: #ccc; color: #6c757d; font-style: italic;">... Próximo</span>
+            {% else %}
+                <p style="color: #6c757d;">Comece a jogar para ver o fluxo de palavras.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <details class="stat-group" style="margin-top: 20px;">
+        <summary style="font-weight: 700; padding: 10px 0; color: var(--secondary-color); cursor: pointer; list-style: none;">
+            Ver Opções
+        </summary>
+        <div style="padding-top: 10px;">
+            <h4 style="font-weight: 600; margin-bottom: 10px; color: var(--text-color);">🔗 Compartilhar e Reiniciar</h4>
+
+            <div id="emoji-preview" class="text-xs font-mono whitespace-pre text-left p-3 mb-4 bg-gray-50 border border-gray-200 rounded hidden"></div>
+
+            <div class="flex flex-col items-start space-y-2 mb-4">
+                <button class="game-button secondary w-full md:w-auto" id="copy-btn" title="Copiar Link">
+                    Copiar Desafio (Link)
+                </button>
+
+                <button class="game-button primary w-full md:w-auto" id="copy-emoji-btn" style="background-color: var(--success-color);" title="Copia o resumo de pontuação em emojis para compartilhar em redes sociais.">
+                    Copiar Resumo (Emojis)
+                </button>
+
+                <form method="POST" action="{{ url_for('reset_jogo') }}" class="w-full md:w-auto">
+                    <button type="submit" id="reset-button" class="game-button danger w-full">
+                        Recomeçar Jogo
+                    </button>
+                </form>
+            </div>
+        </div>
+    </details>
+    {% endif %}
+
+    <details class="stat-group" style="margin-top: 20px;">
+        <summary style="
+            font-weight: 700;
+            padding: 10px 0;
+            color: var(--secondary-color);
+            cursor: pointer;
+            list-style: none;
+        ">
+            Sobre o Palavra Quadrada
+        </summary>
+
+        <div style="
+            padding-top: 10px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        ">
+
+            <div style="border: 1px solid #eef1f4; border-radius: 14px; padding: 14px; background: #fcfcfd;">
+                <h3 style="margin: 0 0 6px 0; font-size: 0.98rem; font-weight: 800;">
+                    O que é
+                </h3>
+                <p style="margin: 0; font-size: 0.93rem; color: #5b6570;">
+                    Palavra Quadrada é um jogo diário de palavras em português.
+                </p>
+            </div>
+
+            <div style="border: 1px solid #eef1f4; border-radius: 14px; padding: 14px; background: #fcfcfd;">
+                <h3 style="margin: 0 0 6px 0; font-size: 0.98rem; font-weight: 800;">
+                    Como jogar
+                </h3>
+                <p style="margin: 0; font-size: 0.93rem; color: #5b6570;">
+                    Forme palavras válidas com pelo menos 3 letras alternando os lados.
+                </p>
+            </div>
+
+            <div style="border: 1px solid #eef1f4; border-radius: 14px; padding: 14px; background: #fcfcfd;">
+                <h3 style="margin: 0 0 6px 0; font-size: 0.98rem; font-weight: 800;">
+                    Regra principal
+                </h3>
+                <p style="margin: 0; font-size: 0.93rem; color: #5b6570;">
+                    Cada palavra deve começar com a última letra da anterior.
+                </p>
+            </div>
+        </div>
+
+    </details>
+
+</div>
+
+<script>
+const LetterBoxedGame = (function() {
+    const encodedMapData = `{{ tabuleiro_b64|safe }}`;
+    const ultimaLetraPermitida = "{{ ultima_letra_str }}".toUpperCase();
+    const gameUrl = window.location.href;
+    const shareMessage = `🎯 Novo Desafio! Tente cobrir as 12 letras em poucas palavras. Jogue agora: ${gameUrl}`;
+
+    const palavraInput = document.getElementById('palavra-input');
+    const enviarBtn = document.getElementById('enviar-btn');
+    const messageElement = document.getElementById('game-message');
+    const messageTextElement = document.getElementById('game-message-text');
+    const statsModal = document.getElementById('stats-modal');
+    const showStatsBtn = document.getElementById('show-stats-btn');
+    const closeStatsBtn = document.getElementById('close-stats-btn');
+    const gameId = "{{ id_desafio }}";
+    const victoryModal = document.getElementById('victory-modal');
+    const victoryShareBtn = document.getElementById('victory-share-btn');
+    const closeVictoryBtn = document.getElementById('close-victory-btn');
+    const todasCobertas = "{{ 'true' if todas_letras_cobertas else 'false' }}" === 'true';
+    const copyEmojiBtn = document.getElementById('copy-emoji-btn');
+
+    let tabuleiroMap = {};
+    let feedbackTimeout = null;
+
+    const getDefaultMessageData = () => {
+        const defaultMessage = "{{ estado_jogo.mensagem }}"
+            .replace(/&#39;/g, "'")
+            .replace(/&#34;/g, '"')
+            .replace(/&amp;/g, '&');
+
+        const defaultClass = "{{ h3_class }}" || 'info';
+        return { defaultMessage, defaultClass };
+    };
+
+    const restoreDefaultFeedback = () => {
+        if (!messageElement || !messageTextElement) return;
+
+        if (feedbackTimeout) {
+            clearTimeout(feedbackTimeout);
+            feedbackTimeout = null;
+        }
+
+        const { defaultMessage, defaultClass } = getDefaultMessageData();
+        messageElement.className = `message-box ${defaultClass}`;
+        messageTextElement.className = 'game-message-text';
+        messageTextElement.textContent = defaultMessage;
+    };
+
+    const showFeedback = (message, isError = true, persist = false) => {
+        if (!messageElement || !messageTextElement) return;
+
+        const originalClass = isError ? 'erro' : 'sucesso';
+        messageElement.className = `message-box ${originalClass}`;
+        messageTextElement.className = 'game-message-text';
+        messageTextElement.textContent = message;
+
+        if (feedbackTimeout) {
+            clearTimeout(feedbackTimeout);
+            feedbackTimeout = null;
+        }
+
+        if (!persist) {
+            feedbackTimeout = setTimeout(() => {
+                restoreDefaultFeedback();
+            }, 3500);
+        }
+    };
+
+    const getLetterSide = (letter) => {
+        const upperLetter = letter.toUpperCase();
+        for (const side in tabuleiroMap) {
+            if (tabuleiroMap[side].includes(upperLetter)) {
+                return side;
+            }
+        }
+        return null;
+    };
+
+    const focusInputWithoutScrolling = () => {
+        if (palavraInput) {
+            palavraInput.focus({ preventScroll: true });
+        }
+    };
+
+    const decodeBase64 = (str) => {
+        try {
+            return atob(str.trim());
+        } catch (e) {
+            console.error("ERRO 101 (BASE64): Falha ao decodificar.", e);
+            return "{}";
+        }
+    };
+
+    const clearHintClasses = () => {
+        document.querySelectorAll('.letter').forEach(letterSpan => {
+            letterSpan.classList.remove('next-letter-hint', 'disabled-side');
+        });
+    };
+
+    const setStartLetterIndicator = (text, isFree = false) => {
+        const nextStartLetterElement = document.getElementById('next-start-letter');
+        if (!nextStartLetterElement) return;
+
+        nextStartLetterElement.textContent = text;
+        nextStartLetterElement.classList.add('start-letter-indicator');
+
+        if (isFree) {
+            nextStartLetterElement.classList.add('initial-free');
+        } else {
+            nextStartLetterElement.classList.remove('initial-free');
+        }
+    };
+
+    const getSideConflict = (word) => {
+        if (!word || word.length < 2) return null;
+
+        for (let i = 1; i < word.length; i++) {
+            const previousLetter = word[i - 1];
+            const currentLetter = word[i];
+
+            const previousSide = getLetterSide(previousLetter);
+            const currentSide = getLetterSide(currentLetter);
+
+            if (previousSide && currentSide && previousSide === currentSide) {
+                return { previousLetter, currentLetter };
+            }
+        }
+
+        return null;
+    };
+
+    const highlightInvalidSideMove = (currentLetter, clickedLetter) => {
+        const currentSide = getLetterSide(currentLetter);
+        const clickedSide = getLetterSide(clickedLetter);
+
+        document.querySelectorAll('.letter').forEach(el => {
+            const letter = el.getAttribute('data-letter');
+            const side = el.getAttribute('data-side');
+
+            if (
+                (letter === currentLetter && side === currentSide) ||
+                (letter === clickedLetter && side === clickedSide)
+            ) {
+                el.classList.add('invalid-move');
+                setTimeout(() => el.classList.remove('invalid-move'), 650);
+            }
+        });
+
+        palavraInput.classList.add('input-error', 'input-shake');
+        setTimeout(() => palavraInput.classList.remove('input-shake'), 300);
+    };
+
+    const copyTextToClipboard = async (text, successMessage) => {
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                const tempInput = document.createElement('textarea');
+                tempInput.value = text;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+            }
+            showFeedback(successMessage, false, false);
+        } catch (error) {
+            console.error('Erro ao copiar:', error);
+            showFeedback('❌ Não foi possível copiar agora.', true, true);
+        }
+    };
+
+    const generateShareSummary = () => {
+        const palavrasJogadas = {{ estado_jogo.palavras_jogadas|length }};
+        const todasCobertas = "{{ 'true' if todas_letras_cobertas else 'false' }}" === 'true';
+        const letrasCobertas = new Set(
+            Array.from(document.querySelectorAll('.letter.covered')).map(l => l.textContent.trim())
+        );
+
+        const allLetters = Array.from(document.querySelectorAll('.board-side .letter'));
+        const emojiSequence = allLetters.slice(0, 12).map(letterSpan => {
+            const letter = letterSpan.textContent.trim();
+            return letrasCobertas.has(letter) ? "🟩" : "⬛";
+        });
+
+        let header;
+        if (todasCobertas) {
+            header = `joguei Palavra Quadrada #${gameId} ${palavrasJogadas} palavras 🏆`;
+        } else {
+            header = `joguei Palavra Quadrada #${gameId} ${letrasCobertas.size}/12 letras cobertas 🔥`;
+        }
+
+        const [T1, T2, T3, L1, L2, L3, R1, R2, R3, B1, B2, B3] = emojiSequence;
+        const empty = '　';
+
+        const L1_5x5 = `${empty}${T1}${T2}${T3}${empty}`;
+        const L2_5x5 = `${L1}${empty}${empty}${empty} ${R1}`;
+        const L3_5x5 = `${L2}${empty}${empty}${empty} ${R2}`;
+        const L4_5x5 = `${L3}${empty}${empty}${empty} ${R3}`;
+        const L5_5x5 = `${empty}${B1}${B2}${B3}${empty}`;
+
+        return `${header}
+
+${L1_5x5}
+${L2_5x5}
+${L3_5x5}
+${L4_5x5}
+${L5_5x5}
+
+Jogue aqui: ${gameUrl}`;
+    };
+
+    const fetchAndRenderStats = async (desafioId) => {
+        const totalSolucoesElement = document.getElementById('total-solucoes');
+        let solutionChartInstance = window.solutionChartInstance || null;
+
+        statsModal.classList.remove('hidden');
+        if (totalSolucoesElement) totalSolucoesElement.textContent = 'Carregando...';
+
+        try {
+            const response = await fetch(`/api/estatisticas/${desafioId}`);
+            const data = await response.json();
+            const total = data.total;
+
+            if (total === 0) {
+                if (totalSolucoesElement) totalSolucoesElement.textContent = "Nenhum resultado registrado.";
+                if (solutionChartInstance) {
+                    solutionChartInstance.destroy();
+                    window.solutionChartInstance = null;
+                }
+                return;
+            }
+
+            const percentData = data.data.map(count => total > 0 ? (count / total * 100).toFixed(1) : 0);
+
+            if (solutionChartInstance) {
+                solutionChartInstance.destroy();
+            }
+
+            const ctx = document.getElementById('solutionChart')?.getContext('2d');
+            if (!ctx) return;
+
+            solutionChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Frequência de Soluções',
+                        data: percentData,
+                        backgroundColor: '#6c757d',
+                        borderRadius: 4,
+                        maxBarThickness: 50
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const percentage = context.formattedValue;
+                                    const rawCount = data.data[context.dataIndex];
+                                    return `${percentage}% (${rawCount} soluções)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) { return value + '%'; }
+                            },
+                            title: { display: true, text: 'Porcentagem (%)' }
+                        },
+                        y: {
+                            grid: { display: false },
+                            title: { display: true, text: 'Palavras Usadas' }
+                        }
+                    }
+                }
+            });
+
+            window.solutionChartInstance = solutionChartInstance;
+
+            if (totalSolucoesElement) {
+                totalSolucoesElement.textContent = `Total de Soluções Registradas: ${total}`;
+            }
+        } catch (error) {
+            console.error('Erro ao buscar estatísticas:', error);
+            if (totalSolucoesElement) totalSolucoesElement.textContent = 'Erro ao carregar os dados.';
+        }
+    };
+
+    const updateLetterHintsAndValidation = () => {
+        const currentInputLetters = palavraInput.value;
+
+        clearHintClasses();
+        palavraInput.classList.remove('input-error');
+
+        if (currentInputLetters.length === 0) {
+            if (ultimaLetraPermitida !== 'QUALQUER LETRA') {
+                setStartLetterIndicator(ultimaLetraPermitida, false);
+                document.querySelectorAll(`.letter[data-letter="${ultimaLetraPermitida}"]`).forEach(
+                    letterSpan => letterSpan.classList.add('next-letter-hint')
+                );
+            } else {
+                setStartLetterIndicator('LIVRE', true);
+            }
+
+            enviarBtn.disabled = true;
+            restoreDefaultFeedback();
+            return;
+        }
+
+        if (ultimaLetraPermitida !== 'QUALQUER LETRA') {
+            setStartLetterIndicator(ultimaLetraPermitida, false);
+        } else {
+            setStartLetterIndicator('LIVRE', true);
+        }
+
+        for (const letter of currentInputLetters) {
+            if (getLetterSide(letter) === null) {
+                palavraInput.classList.add('input-error');
+                enviarBtn.disabled = true;
+                showFeedback(`❌ A letra "${letter}" não está no tabuleiro atual.`, true, true);
+                return;
+            }
+        }
+
+        const primeiraLetra = currentInputLetters.slice(0, 1);
+        if (ultimaLetraPermitida !== 'QUALQUER LETRA' && primeiraLetra !== ultimaLetraPermitida) {
+            palavraInput.classList.add('input-error');
+            enviarBtn.disabled = true;
+            setStartLetterIndicator(ultimaLetraPermitida, false);
+            showFeedback(`❌ A palavra deve começar com ${ultimaLetraPermitida}.`, true, true);
+            return;
+        }
+
+        const conflict = getSideConflict(currentInputLetters);
+        if (conflict) {
+            palavraInput.classList.add('input-error');
+            enviarBtn.disabled = true;
+            highlightInvalidSideMove(conflict.previousLetter, conflict.currentLetter);
+            showFeedback(`❌ "${conflict.currentLetter}" não pode vir após "${conflict.previousLetter}" porque ambas estão no mesmo lado.`, true, true);
+            return;
+        }
+
+        const lastLetter = currentInputLetters.slice(-1);
+        const lastLetterSide = getLetterSide(lastLetter);
+
+        if (ultimaLetraPermitida !== 'QUALQUER LETRA') {
+            setStartLetterIndicator(lastLetter, false);
+        } else {
+            setStartLetterIndicator('LIVRE', true);
+        }
+
+        if (lastLetterSide) {
+            document.querySelectorAll('.letter').forEach(letterSpan => {
+                const letterSide = letterSpan.getAttribute('data-side');
+                if (letterSide === lastLetterSide) {
+                    letterSpan.classList.add('disabled-side');
+                }
+            });
+        }
+
+        enviarBtn.disabled = currentInputLetters.length < 3;
+        restoreDefaultFeedback();
+    };
+
+    const setupListeners = () => {
+        const letters = document.querySelectorAll('.letter');
+        const limparBtn = document.getElementById('limpar-btn');
+        const copyBtn = document.getElementById('copy-btn');
+        const rulesModal = document.getElementById('rules-modal');
+        const showRulesBtn = document.getElementById('show-rules-btn');
+        const closeRulesBtn = document.getElementById('close-rules-btn');
+        const emojiPreview = document.getElementById('emoji-preview');
+
+        const handleCopyEmoji = async () => {
+            const summary = generateShareSummary();
+
+            if (emojiPreview) {
+                emojiPreview.textContent = summary;
+                emojiPreview.classList.remove('hidden');
+            }
+
+            await copyTextToClipboard(
+                summary,
+                '✅ Resumo de emojis copiado! Cole no Instagram, WhatsApp ou X (Twitter).'
+            );
+        };
+
+        copyEmojiBtn?.addEventListener('click', handleCopyEmoji);
+        victoryShareBtn?.addEventListener('click', handleCopyEmoji);
+
+        limparBtn?.addEventListener('click', () => {
+            palavraInput.value = '';
+            focusInputWithoutScrolling();
+            updateLetterHintsAndValidation();
+        });
+
+        letters.forEach(letraSpan => {
+            letraSpan.addEventListener('click', () => {
+                const novaLetra = letraSpan.textContent.trim();
+                const palavraAtual = palavraInput.value;
+                const palavraTentativa = palavraAtual + novaLetra;
+
+                if (palavraAtual.length === 0) {
+                    if (ultimaLetraPermitida !== 'QUALQUER LETRA' && novaLetra !== ultimaLetraPermitida) {
+                        showFeedback(`❌ A palavra deve começar com a letra final da anterior: ${ultimaLetraPermitida}.`, true, true);
+                        return;
+                    }
+                } else {
+                    const lastLetter = palavraAtual.slice(-1);
+                    if (getLetterSide(novaLetra) === getLetterSide(lastLetter)) {
+                        highlightInvalidSideMove(lastLetter, novaLetra);
+                        showFeedback(`❌ "${novaLetra}" não pode vir após "${lastLetter}" porque ambas estão no mesmo lado.`, true, true);
+                        return;
+                    }
+                }
+
+                palavraInput.value = palavraTentativa;
+                updateLetterHintsAndValidation();
+            });
+
+            letraSpan.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    letraSpan.click();
+                }
+            });
+        });
+
+        palavraInput?.addEventListener('input', (e) => {
+            let newValue = e.target.value
+                .toUpperCase()
+                .replace(/[^A-ZÀ-Ý]/g, '');
+
+            e.target.value = newValue;
+            updateLetterHintsAndValidation();
+        });
+
+        palavraInput?.addEventListener('click', focusInputWithoutScrolling);
+
+        document.getElementById('form-palavra')?.addEventListener('submit', (e) => {
+            if (enviarBtn.disabled) {
+                e.preventDefault();
+                showFeedback('❌ Corrija a palavra antes de enviar (min. 3 letras e regras de encadeamento/lado).', true, true);
+            }
+        });
+
+        copyBtn?.addEventListener('click', async () => {
+            await copyTextToClipboard(
+                shareMessage,
+                '✅ Link de desafio copiado para a área de transferência!'
+            );
+        });
+
+        showRulesBtn?.addEventListener('click', () => {
+            rulesModal.classList.remove('hidden');
+        });
+
+        closeRulesBtn?.addEventListener('click', () => {
+            rulesModal.classList.add('hidden');
+        });
+
+        rulesModal?.addEventListener('click', (e) => {
+            if (e.target === rulesModal) {
+                rulesModal.classList.add('hidden');
+            }
+        });
+
+        showStatsBtn?.addEventListener('click', () => {
+            fetchAndRenderStats(gameId);
+        });
+
+        closeStatsBtn?.addEventListener('click', () => {
+            statsModal.classList.add('hidden');
+        });
+
+        statsModal?.addEventListener('click', (e) => {
+            if (e.target === statsModal) {
+                statsModal.classList.add('hidden');
+            }
+        });
+
+        closeVictoryBtn?.addEventListener('click', () => {
+            victoryModal?.classList.add('hidden');
+        });
+
+        victoryModal?.addEventListener('click', (e) => {
+            if (e.target === victoryModal) {
+                victoryModal.classList.add('hidden');
+            }
+        });
+    };
+
+    const init = () => {
+        try {
+            const decodedJson = decodeBase64(encodedMapData.trim());
+            tabuleiroMap = JSON.parse(decodedJson);
+
+            if (palavraInput) {
+                updateLetterHintsAndValidation();
+                palavraInput.focus();
+            }
+
+            setupListeners();
+
+            if (todasCobertas && victoryModal) {
+                victoryModal.classList.remove('hidden');
+            }
+        } catch (e) {
+            console.error("ERRO CRÍTICO (INIT): Dados do Python falharam ao carregar.", e);
+            showFeedback("❌ ERRO CRÍTICO: Não foi possível carregar as regras do tabuleiro.", true, true);
+        }
+    };
+
+
+
+    return { init };
+})();
+
+document.addEventListener('DOMContentLoaded', LetterBoxedGame.init);
+</script>
+
+</body>
+</html>

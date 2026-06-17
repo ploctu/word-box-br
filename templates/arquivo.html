@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogos anteriores - Palavra Quadrada</title>
+    <meta name="description" content="Veja o arquivo de jogos anteriores do Palavra Quadrada e abra desafios passados pelo calendário.">
+
+    <style>
+        :root {
+            --bg: #FAF0E6;
+            --card: #ffffff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --line: #e5e7eb;
+            --primary: #007bff;
+            --soft: #f8fafc;
+            --today-bg: #eef5ff;
+            --today-border: #9ec5fe;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px 12px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Inter, sans-serif;
+        }
+
+        .wrap {
+            max-width: 860px;
+            margin: 0 auto;
+            background: var(--card);
+            border-radius: 24px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.12);
+            padding: 28px 22px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .back-link {
+            text-decoration: none;
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        h1 {
+            margin: 0;
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 800;
+        }
+
+        .month-nav {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 18px;
+            margin: 20px 0 24px;
+        }
+
+        .month-link {
+            text-decoration: none;
+            color: var(--muted);
+            font-size: 1.8rem;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: 10px;
+        }
+
+        .month-link:hover {
+            background: #f3f4f6;
+            color: var(--text);
+        }
+
+        .month-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            min-width: 220px;
+            text-align: center;
+        }
+
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 12px;
+        }
+
+        .dow {
+            text-align: center;
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--text);
+            padding: 8px 0;
+        }
+
+        .day {
+            min-height: 74px;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: var(--soft);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .day.outside {
+            opacity: 0.22;
+        }
+
+        .day.today {
+            background: var(--today-bg);
+            border-color: var(--today-border);
+        }
+
+        .day-number,
+        .day-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            text-decoration: none;
+            color: var(--text);
+            font-size: 1.6rem;
+            font-weight: 700;
+            border-radius: 16px;
+        }
+
+        .day-link:hover {
+            background: #eaf2ff;
+            color: var(--primary);
+        }
+
+        .day.locked .day-number {
+            color: #b6bcc5;
+        }
+
+        .legend {
+            margin-top: 22px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .footer-link {
+            display: block;
+            margin-top: 22px;
+            text-align: center;
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        @media (max-width: 640px) {
+            .wrap {
+                padding: 20px 14px;
+                border-radius: 18px;
+            }
+
+            h1 {
+                font-size: 1.65rem;
+            }
+
+            .month-title {
+                font-size: 1.2rem;
+                min-width: 160px;
+            }
+
+            .calendar {
+                gap: 8px;
+            }
+
+            .dow {
+                font-size: 0.95rem;
+            }
+
+            .day {
+                min-height: 54px;
+                border-radius: 12px;
+            }
+
+            .day-number,
+            .day-link {
+                font-size: 1.2rem;
+                border-radius: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="topbar">
+            <a class="back-link" href="/">← Voltar ao desafio de hoje</a>
+            <div></div>
+        </div>
+
+        <h1>Jogos anteriores</h1>
+
+        <div class="month-nav">
+            <a class="month-link" href="{{ url_for('arquivo', ano=prev_ano, mes=prev_mes) }}">‹</a>
+            <div class="month-title">{{ nome_mes }} {{ ano }}</div>
+            <a class="month-link" href="{{ url_for('arquivo', ano=next_ano, mes=next_mes) }}">›</a>
+        </div>
+
+        <div class="calendar">
+            <div class="dow">Dom</div>
+            <div class="dow">Seg</div>
+            <div class="dow">Ter</div>
+            <div class="dow">Qua</div>
+            <div class="dow">Qui</div>
+            <div class="dow">Sex</div>
+            <div class="dow">Sáb</div>
+
+            {% for semana in semanas %}
+                {% for dia in semana %}
+                    <div class="day {% if not dia.dentro_do_mes %}outside{% endif %} {% if dia.eh_hoje %}today{% endif %} {% if not dia.link and dia.dentro_do_mes %}locked{% endif %}">
+                        {% if dia.link %}
+                            <a class="day-link" href="{{ dia.link }}" title="Desafio #{{ dia.id_desafio }}">
+                                {{ dia.numero }}
+                            </a>
+                        {% else %}
+                            <span class="day-number">{{ dia.numero }}</span>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% endfor %}
+        </div>
+
+        <div class="legend">
+            Clique em um dia disponível para abrir o desafio correspondente.
+        </div>
+
+        <a class="footer-link" href="/">Jogar desafio de hoje →</a>
+    </div>
+</body>
+</html>
